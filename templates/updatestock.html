@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Update Stock Data</title>
+
+  <style>
+    /* Global */
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f9fafb;
+      color: #1f2937;
+      padding: 30px;
+      margin: 0;
+    }
+
+    h2 {
+      text-align: center;
+      margin-bottom: 25px;
+      font-weight: 600;
+      font-size: 1.6rem;
+    }
+
+    /* Main Card Container */
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    /* Product Section */
+    .product {
+      padding-bottom: 20px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    .product strong {
+      font-weight: 600;
+      font-size: 1.1rem;
+      color: #111827;
+    }
+
+    .stock-display {
+      font-size: 17px;
+      margin: 6px 0;
+      color: #1f2937;
+    }
+
+    .date-info {
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    /* Buttons */
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    /* Back Button (same style as dashboard buttons) */
+    .back-btn {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 10px 16px;
+      background: #2563eb;
+      color: white;
+      text-decoration: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    .back-btn:hover {
+      background: #1d4ed8;
+    }
+
+    /* Popup Modal */
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.4);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background: white;
+      padding: 25px;
+      width: 320px;
+      border-radius: 14px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      text-align: center;
+    }
+
+    .modal-content h3 {
+      margin-bottom: 10px;
+      font-size: 1.2rem;
+      font-weight: 600;
+    }
+
+    .modal-content input {
+      width: 100%;
+      padding: 10px;
+      margin-top: 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+
+    .cancel-btn {
+      background: #6b7280;
+      margin-top: 10px;
+    }
+
+    .cancel-btn:hover {
+      background: #4b5563;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>Update Stock Data</h2>
+
+  <!-- SP -->
+  <div class="product">
+    <strong>SP</strong>
+    <div class="stock-display">Current stock: {{ stocks[0].jumlah_stok }}</div>
+    <div class="date-info">Last updated: {{ stocks[0].tanggal }}</div>
+    <button onclick="openModal('SP')">Update Stock</button>
+  </div>
+
+  <!-- RF -->
+  <div class="product">
+    <strong>RF</strong>
+    <div class="stock-display">Current stock: {{ stocks[1].jumlah_stok }}</div>
+    <div class="date-info">Last updated: {{ stocks[1].tanggal }}</div>
+    <button onclick="openModal('RF')">Update Stock</button>
+  </div>
+
+  <!-- MO -->
+  <div class="product">
+    <strong>MO</strong>
+    <div class="stock-display">Current stock: {{ stocks[2].jumlah_stok }}</div>
+    <div class="date-info">Last updated: {{ stocks[2].tanggal }}</div>
+    <button onclick="openModal('MO')">Update Stock</button>
+  </div>
+
+  <a href="{{ url_for('dashboard') }}" class="back-btn">← Back to Dashboard</a>
+</div>
+
+<!-- Popup Modal -->
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h3 id="modalTitle"></h3>
+
+    <form method="POST" id="updateForm">
+      <input type="hidden" name="product" id="modalProduct">
+      <input type="number" name="new_stock" placeholder="Enter new stock" required>
+
+      <br><br>
+      <button type="submit">Save</button>
+    </form>
+
+    <button class="cancel-btn" onclick="closeModal()">Cancel</button>
+  </div>
+</div>
+
+<script>
+  function openModal(productName) {
+    document.getElementById("modalTitle").innerText = "Update Stock for " + productName;
+    document.getElementById("modalProduct").value = productName;
+    document.getElementById("modal").style.display = "flex";
+  }
+
+  function closeModal() {
+    document.getElementById("modal").style.display = "none";
+  }
+</script>
+
+</body>
+</html>

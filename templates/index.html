@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Dashboard Prediksi Penjualan</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+  <header class="navbar">
+    <h2>📊 Sales Forecasting Dashboard</h2>
+    <nav>
+      <a href="#" class="active">Dashboard</a>
+      <!-- <a href="#">Model Comparison</a> -->
+      <a href="{{ url_for('stock_data_page') }}">Stock Data</a>
+      <a href="{{ url_for('logout') }}">Logout</a>
+      <!-- <a href="#">Settings</a>
+      <a href="#">About</a> -->
+    </nav>
+  </header>
+
+  <div class="container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <label for="produkSelect">Product</label>
+      <select id="produkSelect">
+        <option value="SP">SP</option>
+        <option value="RF">RF</option>
+        <option value="MO">MO</option>
+      </select>
+
+      <label>Models</label>
+      <select id="modelSelect">
+        <option value="ARIMA">ARIMA</option>
+        <option value="ARIMAX">ARIMAX</option>
+        <option value="SARIMAX">SARIMAX</option>
+        <option value="LSTM">LSTM</option>
+        <option value="XGBoost">XGBoost</option>
+        <option value="Naive">Naive Forecast</option>
+        <option value="Mean">Mean of Category Forecast</option>
+      </select>
+
+      <label for="forecastPeriod">Forecast Period</label>
+      <input type="range" id="forecastPeriod" min="1" max="12" value="3" />
+      <p id="periodLabel">3 Months</p>
+
+      <button id="futureForecastBtn" class="btn-primary">Run Forecast</button>
+
+      <p style="margin-top:8px;">
+        <a href="#" id="openAccuracyModal">📊 Lihat akurasi model</a>
+      </p>
+
+      <hr />
+      <h3>Upload Sales File</h3>
+      <form id="uploadForm">
+        <input type="file" id="fileInput" required />
+        <button type="submit">Upload</button>
+      </form>
+      <p style="margin-top:8px;">
+        <a href="#" id="openFormatModal">📄 Lihat format file upload</a>
+      </p>
+    </aside>
+
+    <!-- MODAL -->
+    <div id="formatModal" class="modal">
+      <div class="modal-content">
+        <span class="close">&times;</span>
+        <h4>Format File Upload Penjualan</h4>
+
+        <p><strong>Jenis file:</strong></p>
+        <ul>
+          <li>CSV (.csv)</li>
+          <li>Excel (.xls, .xlsx)</li>
+        </ul>
+
+        <p><strong>Struktur kolom (WAJIB):</strong></p>
+        <table border="1" cellpadding="6">
+          <tr>
+            <th>Kolom</th>
+            <th>Keterangan</th>
+          </tr>
+          <tr><td>col0</td><td>No. Nota</td></tr>
+          <tr><td>col1</td><td>Nama Pelanggan</td></tr>
+          <tr><td>col2</td><td>Tanggal</td></tr>
+          <tr><td>col3</td><td>Qty Spray</td></tr>
+          <tr><td>col4</td><td>Harga Spray</td></tr>
+          <tr><td>col5</td><td>Total Harga Penjualan Spray</td></tr>
+          <tr><td>col6</td><td>Qty Refil</td></tr>
+          <tr><td>col7</td><td>Harga Refil</td></tr>
+          <tr><td>col8</td><td>Total Harga Penjualan Refil</td></tr>
+          <tr><td>col9</td><td>Qty MO</td></tr>
+          <tr><td>col10</td><td>Harga MO</td></tr>
+          <tr><td>col11</td><td>Total Harga Penjualan MO</td></tr>
+          <tr><td>col12</td><td>Total Harga Penjualan Semua Produk</td></tr>
+        </table>
+
+        <p style="margin-top:10px;">
+          <strong>Catatan:</strong><br>
+          - Tanggal harus format valid (MM/DD/YYYY)
+        </p>
+      </div>
+    </div>
+
+    <div id="accuracyModal" class="modal">
+      <div class="modal-content">
+        <span class="close" id="closeAccuracy">&times;</span>
+
+        <h4>Model Accuracy</h4>
+
+        <h5>Perbandingan Akurasi Model MAPE % (Mean Absolute Percentage Error)</h5>
+
+      <table border="1" cellpadding="8" width="100%" style="border-collapse:collapse; text-align:center;">
+        <thead style="background:#f2f2f2;">
+          <tr>
+            <th rowspan="2">Product</th>
+            <!-- <th colspan="3">Time Series & Deep Learning</th>
+            <th colspan="3">Machine Learning & Classical</th> -->
+          </tr>
+          <tr>
+            <th>SARIMAX</th>
+            <th>LSTM (Monthly)</th>
+            <th>LSTM (Daily)</th>
+            <th>ARIMA</th>
+            <th>ARIMAX</th>
+            <th>XGBoost</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>SP</strong></td>
+            <td>43.85%</td>
+            <td>29.92%</td>
+            <td>30.31%</td>
+            <td>31.24%</td>
+            <td><strong>13.10%</strong></td>
+            <td><strong>20.30%</strong></td>
+          </tr>
+          <tr>
+            <td><strong>RF</strong></td>
+            <td>37.92%</td>
+            <td>30.20%</td>
+            <td>29.98%</td>
+            <td>35.20%</td>
+            <td><strong>16.70%</strong></td>
+            <td><strong>19.49%</strong></td>
+          </tr>
+          <tr>
+            <td><strong>MO</strong></td>
+            <td><strong>27.43%</strong></td>
+            <td>127.66%</td>
+            <td>158.25%</td>
+            <td>80.42%</td>
+            <td><strong>24.76%</strong></td>
+            <td>44.66%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <p style="font-size:13px; margin-top:8px;">
+        <em>Catatan: Model dengan nilai MAPE terendah pada setiap produk
+        menunjukkan performa prediksi terbaik.</em>
+      </p>
+
+      </div>
+    </div>
+
+
+    <!-- Main Dashboard -->
+    <main class="dashboard">
+    <div id="globalLoader">
+        Loading forecast data...
+    </div>
+      <div id="notifBox"></div>
+
+      <div class="chart-container">
+      <!-- <div id="chartWrapper" style="position: relative; height: 450px;"> -->
+        <h3>Actual vs Forecast</h3>
+        <canvas id="futureChart"></canvas>
+      </div>
+
+      <div class="table-container">
+        <h3>Forecast Table</h3>
+
+        <button id="exportCSV" class="btn-primary">Export CSV</button>
+        <button id="exportExcel" class="btn-primary">Export Excel</button>
+
+        <table id="forecastTable">
+          <thead>
+            <tr>
+              <th>Bulan</th>
+              <th>Predicted Sales</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="production-box" id="productionBox">
+        <h3>Production Suggestion</h3>
+        <p id="productionText">Run forecast to see suggestion.</p>
+      </div>
+
+      <div class="chart-container">
+        <h3>Stock vs Demand Forecast</h3>
+        <canvas id="stock-demand"></canvas>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+  <script>
+    // ===== Modal pop up =====
+    const accuracyModal = document.getElementById("accuracyModal");
+    const openAccuracyBtn = document.getElementById("openAccuracyModal");
+    const closeAccuracyBtn = document.getElementById("closeAccuracy");
+
+    openAccuracyBtn.onclick = function (e) {
+      e.preventDefault();
+      accuracyModal.style.display = "block";
+    };
+
+    closeAccuracyBtn.onclick = function () {
+      accuracyModal.style.display = "none";
+    };
+
+    window.addEventListener("click", function (event) {
+      if (event.target === accuracyModal) {
+        accuracyModal.style.display = "none";
+      }
+    });
+
+    const modal = document.getElementById("formatModal");
+    const openBtn = document.getElementById("openFormatModal");
+    const closeBtn = document.querySelector(".close");
+
+    openBtn.onclick = function (e) {
+      e.preventDefault();
+      modal.style.display = "block";
+    };
+
+    closeBtn.onclick = function () {
+      modal.style.display = "none";
+    };
+
+    window.onclick = function (event) {
+      if (event.target === modal) {
+        modal.style.display = "none";
+      }
+    };
+
+    // for the forecast range
+    const forecastRange = document.getElementById("forecastPeriod");
+    const periodLabel = document.getElementById("periodLabel");
+
+    // Update label when slider moves
+    forecastRange.addEventListener("input", () => {
+      const value = forecastRange.value;
+      periodLabel.textContent = `${value} Month${value > 1 ? "s" : ""}`;
+    });
+
+    // ===== Prediksi Awal =====
+    async function loadData() {
+      let res = await fetch('/api/prediksi');
+      let data = await res.json();
+
+      if (!Array.isArray(data)) {
+        console.error("Response bukan array:", data);
+        return;
+      }
+
+      let labels = data.map(d => d.tanggal);
+      let prediksi = data.map(d => d.jumlah_prediksi);
+
+      new Chart(document.getElementById("chartPrediksi"), {
+        type: 'line',
+        data: {
+          labels: labels,
+          datasets: [{ label: "Prediksi Penjualan", data: prediksi, borderColor: "blue" }]
+        }
+      });
+    }
+    loadData();
+
+    // ===== Upload File =====
+    const form = document.getElementById("uploadForm");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData();
+      const fileInput = document.getElementById("fileInput");
+      formData.append("file", fileInput.files[0]);
+
+      try {
+        const res = await fetch("/upload", { method: "POST", body: formData });
+        const data = await res.json();
+        alert(`${data.message}\nRows saved: ${data.rows_saved}`);
+      } catch (err) {
+        alert("❌ Upload failed: " + err);
+      }
+    });
+
+let futureChart = null; // store reference to chart
+document.getElementById("futureForecastBtn").addEventListener("click", async () => {
+
+  try {
+    const selectedProduk = document.getElementById("produkSelect").value;
+    const selectedModel = document.getElementById("modelSelect").value;
+    const selectedForecastRange = parseInt(document.getElementById("forecastPeriod").value);
+
+    const globalLoader = document.getElementById("globalLoader");
+    const canvasEl = document.getElementById("futureChart");
+
+    // Show loader
+    globalLoader.style.display = "flex";
+    canvasEl.style.opacity = "0.2";
+
+    // const response = await fetch("/forecast_future");
+    const response = await fetch(`/forecast_future?produk=${encodeURIComponent(selectedProduk)}&model=${encodeURIComponent(selectedModel)}&range=${encodeURIComponent(selectedForecastRange)}`);
+    if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+
+    let futureChart = null; 
+    const data = await response.json();
+
+    // Remove loading state
+    globalLoader.style.display = "none";
+    canvasEl.style.opacity = "1";
+
+    const forecast = data.forecast;
+
+    const labels = forecast.map(row => row.Bulan);
+    const actual = forecast.map(row => row.Actual ?? null);
+    const predicted = forecast.map(row => row.Predicted ?? null);
+
+    const firstPredictedIndex = predicted.findIndex(v => v !== null);
+    if (firstPredictedIndex > 0) {
+      predicted[firstPredictedIndex - 1] = actual[firstPredictedIndex - 1];
+    }
+
+    // destroy old chart if exists
+    if (window.futureChartInstance) {
+      window.futureChartInstance.destroy();
+    }
+
+    const ctx = document.getElementById("futureChart").getContext("2d");
+    window.futureChartInstance = new Chart(ctx, {
+      type: "line",
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: "Actual Sales (Last 12 Months)",
+            data: actual,
+            borderColor: "blue",
+            fill: false,
+            tension: 0,
+            // spanGaps: true,
+          },
+          {
+            label: `Forecasted Sales (Next ${selectedForecastRange} Months)`,
+            data: predicted,
+            borderColor: "orange",
+            borderDash: [6, 4],
+            fill: false,
+            tension: 0,
+            // spanGaps: true, 
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        scales: {
+    x: {
+      ticks: {
+        autoSkip: false, 
+        callback: function(value) {
+          const label = this.getLabelForValue(value);
+          const date = new Date(label);
+          const month = String(date.getMonth() + 1).padStart(2, "0"); // 01–12
+          const year = date.getFullYear();
+          return `${year}-${month}`;  // MM-YYYY format
+        },
+        maxRotation: 45,
+        minRotation: 45
+      }
+    },
+          y: { beginAtZero: true }
+        }
+      }
+    });
+
+    // === Update the forecast table ===
+    const tableBody = document.querySelector("#forecastTable tbody");
+    tableBody.innerHTML = ""; // clear table
+
+    // FILTER rows that have Predicted values
+    const onlyForecast = forecast.filter(row => row.Predicted !== null && row.Predicted !== "None");
+
+    // DEBUG (remove later)
+    console.log("ONLY FORECAST:", onlyForecast);
+
+    // Display only predicted rows
+    onlyForecast.forEach(row => {
+      const tr = document.createElement("tr");
+      const bulan = row.Bulan.slice(0, 7);
+      tr.innerHTML = `
+        <td>${bulan}</td>
+        <td>${Number(row.Predicted).toFixed(0)}</td>
+      `;
+      tableBody.appendChild(tr);
+    });
+
+    const notif = data.notification;
+
+    const notifBox = document.getElementById("notifBox");
+    console.log("NOTIF RETURNED:", data.notification);
+
+    notifBox.innerHTML = "";
+
+    let div = document.createElement("div");
+    div.className = notif.warning ? "notif-warning" : "notif-safe";
+    div.innerText = notif.message;
+
+    notifBox.appendChild(div);
+
+    const stockValue = data.stock;
+    const filtered = forecast.filter(item => item.Predicted !== null);
+
+    const labels1 = filtered.map(item => item.Bulan.slice(0, 7));
+    const predictedValues = filtered.map(item => item.Predicted);
+    const stockLine = Array(filtered.length).fill(stockValue);
+
+    if (window.comparisonChartInstance) {
+      window.comparisonChartInstance.destroy();
+    }
+
+    const ctx1 = document.getElementById("stock-demand").getContext("2d");
+
+    window.comparisonChartInstance = new Chart(ctx1, {
+        type: "line",
+        data: {
+            labels: labels1,
+            datasets: [
+                {
+                    label: "Predicted Sales",
+                    data: predictedValues,
+                    borderWidth: 2,
+                    tension: 0.3
+                },
+                {
+                    label: "Available Stock",
+                    data: stockLine,
+                    borderWidth: 2,
+                    borderDash: [5,5],  // dashed line to differentiate
+                    tension: 0.0
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            },
+            plugins: {
+                tooltip: { mode: "index" },
+                legend: { position: "top" }
+            }
+        }
+    });
+
+    const nextPredicted = predictedValues.length > 0 ? predictedValues[0] : 0;
+    let productionSuggestion = 0;
+
+    if (nextPredicted > stockValue) {
+      productionSuggestion = nextPredicted - stockValue;
+      document.getElementById("productionText").innerHTML =
+        `Prediksi penjualan bulan berikutnya adalah <b>${Math.round(nextPredicted).toLocaleString()}</b> unit,
+        sedangkan stok tersedia <b>${stockValue.toLocaleString()}</b> unit.<br>
+        👉 Disarankan memproduksi tambahan <b>${Math.round(productionSuggestion).toLocaleString()}</b> unit.`;
+    } else {
+      document.getElementById("productionText").innerHTML =
+        `Stok tersedia sebesar <b>${stockValue.toLocaleString()}</b> unit masih mencukupi 
+        untuk memenuhi prediksi permintaan bulan berikutnya <b>${nextPredicted.toLocaleString()}</b> unit.<br>
+        ✅ Tidak diperlukan produksi tambahan.`;
+    }
+
+  } catch (err) {
+    loadingEl.innerText = "Failed to load forecast!";
+    console.error(err);
+    alert("Error fetching future forecast: " + err);
+  }
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+
+  const csvBtn = document.getElementById("exportCSV");
+  const excelBtn = document.getElementById("exportExcel");
+
+  if (!csvBtn || !excelBtn) {
+    console.error("❌ Export buttons NOT FOUND in DOM!");
+    return;
+  }
+
+  csvBtn.addEventListener("click", () => {
+
+    const table = document.getElementById("forecastTable");
+    let csv = [];
+
+    for (let row of table.rows) {
+      let cols = [...row.cells].map(cell => `"${cell.innerText}"`);
+      csv.push(cols.join(","));
+    }
+
+    const blob = new Blob([csv.join("\n")], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "forecast_table.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  excelBtn.addEventListener("click", () => {
+
+    const html = document.getElementById("forecastTable").outerHTML;
+    const blob = new Blob(["\ufeff" + html], { type: "application/vnd.ms-excel" });
+
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "forecast_table.xls";
+    a.click();
+  });
+
+});
+
+
+
+  </script>
+</body>
+</html>
